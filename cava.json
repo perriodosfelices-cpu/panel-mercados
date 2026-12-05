@@ -1,0 +1,39 @@
+{
+  "generado": "2026-12-05T01:20:00+01:00",
+  "video": {
+    "id": "Nyh0A-Sj-ro",
+    "titulo": "Bitcoin: Cuando la SANGRE Corre por las Calles…. José Luis Cava",
+    "publicado": "2026-12-04T11:40:32+00:00",
+    "url": "https://www.youtube.com/watch?v=Nyh0A-Sj-ro"
+  },
+  "titular": "La caída de bitcoin delata poca liquidez en el mundo, y ese susto puede hacer que la Fed inyecte dinero antes de lo previsto.",
+  "tono": "prudente",
+  "tono_txt": "Reconoce la tendencia bajista y los riesgos, pero ve una señal de alivio cercana.",
+  "claves": [
+    "Usa bitcoin como termómetro de la liquidez mundial: un desplome así indica que escasea.",
+    "Las tensiones del mercado repo a final de noviembre fueron puntuales, por pagos de deuda pública, pero confirman que el dinero está justo.",
+    "El fondo de bonos de alto rendimiento a corto plazo hizo una ruptura falsa a la baja en 40,46: con una crisis de crédito real habría caído mucho más.",
+    "Por eso cree que la Fed podría inyectar liquidez antes de finales del primer trimestre de 2027, que era su previsión.",
+    "La diferencia entre el bono a 10 y a 5 años va a la baja: los inversores piden poca prima por invertir a largo plazo.",
+    "No da crédito a la explicación de la amenaza cuántica: solo ha caído bitcoin y no otros activos expuestos al mismo riesgo."
+  ],
+  "activos": [
+    {"s": "BITSTAMP:BTCUSD", "nombre": "Bitcoin", "lectura": "vigilar", "nota": "Busca una figura de agotamiento; si se estabiliza en torno a 49.000 lo vería como posible suelo."},
+    {"s": "NASDAQ:AIQ", "nombre": "Inteligencia artificial", "lectura": "bajista", "nota": "Los grandes de la nube tienen el crédito más caro y pueden frenar inversiones."},
+    {"s": "TVC:US10Y", "nombre": "Bono EE. UU. 10 años", "lectura": "vigilar", "nota": "Poca prima a largo plazo: la diferencia 10 años – 5 años baja."}
+  ],
+  "niveles": [
+    {"activo": "Bitcoin", "nivel": "49.000", "tipo": "soporte", "nota": "Mínimos de agosto de 2024; zona donde buscaría suelo."},
+    {"activo": "Bitcoin", "nivel": "80.000", "tipo": "resistencia", "nota": "Lo superó para barrer liquidez y desde ahí empezó la caída."},
+    {"activo": "Bonos alto rendimiento 0–5 años (ETF)", "nivel": "40,46", "tipo": "ruptura falsa", "nota": "Señal de que el crédito aguanta mejor de lo que parece."}
+  ],
+  "encaje": [
+    "Bitcoin ya está por debajo de los 49.000 que él marca: 44.723 $, −25 % en una semana y −44 % en un mes, y hoy sigue bajando (−1,5 %).",
+    "El miedo que describe se ve en el VIX: +17 % hoy y +53 % en tres meses.",
+    "La IA y los chips van en su línea: semiconductores −6 % hoy y −21 % en tres meses, en tendencia bajista.",
+    "Los bancos regionales de EE. UU. caen un 10,5 % en un mes, coherente con su idea de liquidez ajustada."
+  ],
+  "historial": [
+    {"fecha": "2026-12-04", "id": "Nyh0A-Sj-ro", "titulo": "Bitcoin: Cuando la SANGRE Corre por las Calles…. José Luis Cava", "tono": "prudente"}
+  ]
+}

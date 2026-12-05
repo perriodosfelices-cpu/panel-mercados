@@ -1,3 +1,5 @@
 Abrir panel.command
 publicar.sh
 .DS_Store
+.venv/
+cava/trabajo/
