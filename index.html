@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Panel de mercados</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-title" content="Mercados">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1019" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Distribución: barra fija con el periodo → pulso (tendencia por zona + lo que más sube y baja) → zonas en rejilla de tarjetas con minigráfico → mapa por empresas */
+:root{
+  --bg:#f2f4f8; --surface:#ffffff; --surface-2:#e9edf4; --ink:#131925; --muted:#5b6476; --line:#dce1ea;
+  --accent:#2a55cf; --up:#0d8758; --down:#cc3037; --flat:#94700f;
+  --up-soft:rgba(13,135,88,.12); --down-soft:rgba(204,48,55,.11); --flat-soft:rgba(148,112,15,.13);
+  --font-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-num:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b1019; --surface:#121927; --surface-2:#1a2335; --ink:#e5e9f1; --muted:#8a93a8; --line:#222c40;
+  --accent:#7d9cff; --up:#31c28a; --down:#f2585e; --flat:#d8a944;
+  --up-soft:rgba(49,194,138,.14); --down-soft:rgba(242,88,94,.14); --flat-soft:rgba(216,169,68,.15);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html{scroll-padding-top:128px}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1440px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+/* Barra superior */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding-block:12px 8px}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;min-width:0}
+.brand h1{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.estado{font:12px var(--font-num);color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.estado::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.estado.vivo::before{background:var(--up);animation:latido 2s ease-in-out infinite}
+.estado.error::before{background:var(--down)}
+@keyframes latido{50%{opacity:.35}}
+.periodos{display:flex;gap:2px;background:var(--surface-2);padding:3px;border-radius:9px;overflow-x:auto;max-width:100%}
+.periodos button{border:0;background:transparent;padding:6px 11px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.periodos button:hover{color:var(--ink)}
+.periodos button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.nav{display:flex;gap:4px 16px;overflow-x:auto;padding-block:2px 10px;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{color:var(--muted);text-decoration:none;font-size:13px;white-space:nowrap}
+.nav a:hover{color:var(--accent)}
+
+/* Pulso */
+.pulso{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:14px;padding-block:18px 6px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.panel h2{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+.panel h2 small{font-weight:500;letter-spacing:0;text-transform:none}
+.amp{display:grid;grid-template-columns:minmax(92px,auto) 1fr auto auto;align-items:center;gap:8px 12px}
+.amp-n{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-n.total{font-weight:700}
+.amp-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface-2);min-width:60px}
+.amp-bar span{display:block;height:100%}
+.amp-c{font:12px var(--font-num);color:var(--muted);white-space:nowrap}
+.amp-m{font:500 12px var(--font-num);text-align:right;min-width:64px}
+.amp-sep{grid-column:1/-1;height:1px;background:var(--line)}
+.leyenda{display:flex;gap:14px;margin-top:12px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.leyenda i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.rank li{display:grid;grid-template-columns:minmax(0,1fr) 92px 66px;align-items:center;gap:10px;padding:3px 6px;margin:0 -6px;border-radius:6px;cursor:pointer}
+.rank li:hover{background:var(--surface-2)}
+.rank .r-n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .r-n small{color:var(--muted);margin-left:6px;font-size:11px}
+.rank .r-b{height:7px;background:var(--surface-2);border-radius:4px;overflow:hidden;display:flex}
+.rank .r-b span{display:block;height:100%;border-radius:4px}
+.rank.baja .r-b{justify-content:flex-end}
+.rank .r-v{font:500 12px var(--font-num);text-align:right}
+
+/* Zonas */
+.zona{padding-block:22px 4px;scroll-margin-top:128px}
+.z-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin-bottom:10px}
+.z-head h2{font-size:17px;font-weight:700;letter-spacing:-.005em}
+.z-head p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.z-res{font:12px var(--font-num);color:var(--muted);white-space:nowrap}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px 8px;display:flex;flex-direction:column;gap:4px;min-width:0;scroll-margin-top:140px;transition:box-shadow .3s}
+.card.destello{box-shadow:0 0 0 2px var(--accent)}
+.c-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.c-name{min-width:0}
+.c-name h3{font-size:13.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-tk{font:11px var(--font-num);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;white-space:nowrap;flex:none}
+.chip.up{background:var(--up-soft);color:var(--up)}
+.chip.down{background:var(--down-soft);color:var(--down)}
+.chip.flat{background:var(--flat-soft);color:var(--flat)}
+.chip.nd{background:var(--surface-2);color:var(--muted)}
+.c-nums{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.c-pct{font:500 18px var(--font-num);letter-spacing:-.02em}
+.c-price{font:12px var(--font-num);color:var(--muted)}
+.c-chart{height:78px;margin:0 -4px;position:relative}
+.c-chart .tradingview-widget-copyright{display:none}
+.perfil{display:flex;gap:6px;height:100%;padding:2px 4px 0}
+.pf-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.pf-area{position:relative;flex:1;width:100%;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+.pf-bar{position:absolute;left:18%;right:18%;border-radius:2px;background:var(--muted)}
+.pf-bar.up{background:var(--up)} .pf-bar.down{background:var(--down)}
+.pf-col:not(.sel) .pf-bar{opacity:.55}
+.pf-lab{font:10px var(--font-num);color:var(--muted)}
+.pf-col.sel .pf-lab{color:var(--ink);font-weight:500}
+.c-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-top:1px solid var(--line);padding-top:5px}
+.c-foot span{display:flex;flex-direction:column;min-width:0;font:10px var(--font-num);color:var(--muted);line-height:1.3}
+.c-foot b{font:500 11px var(--font-num);white-space:nowrap}
+.up-t{color:var(--up)} .down-t{color:var(--down)} .flat-t{color:var(--muted)}
+
+/* Mapa */
+.mapa{height:620px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mapa .tradingview-widget-copyright{display:none}
+footer{color:var(--muted);font-size:12px;padding-block:22px 34px;max-width:80ch;line-height:1.6}
+footer p{margin:0 0 6px}
+
+@media (max-width:1080px){.pulso{grid-template-columns:1fr 1fr}.pulso .panel:first-child{grid-column:1/-1}}
+@media (max-width:640px){
+  html{scroll-padding-top:150px}
+  .pulso{grid-template-columns:1fr}
+  .rejilla{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}
+  .card{padding:9px 10px 7px}
+  .c-pct{font-size:16px}
+  .amp{grid-template-columns:minmax(80px,auto) 1fr auto}
+  .amp-c{display:none}
+  .mapa{height:480px}
+}
+@media (prefers-reduced-motion:reduce){.estado.vivo::before{animation:none}.card{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="top-in">
+      <div class="brand">
+        <h1>Panel de mercados</h1>
+        <span id="estado" class="estado">Cargando datos…</span>
+      </div>
+      <div class="periodos" id="periodos" role="group" aria-label="Periodo de comparación"></div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Zonas"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="pulso" id="pulso" aria-label="Pulso del mercado">
+    <div class="panel">
+      <h2>Tendencia por zona <small id="amp-periodo"></small></h2>
+      <div class="amp" id="amplitud"></div>
+      <div class="leyenda">
+        <span><i style="background:var(--up)"></i>Alcista</span>
+        <span><i style="background:var(--flat)"></i>Lateral</span>
+        <span><i style="background:var(--down)"></i>Bajista</span>
+        <span>· a la derecha, la mediana del periodo</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Lo que más sube <small id="up-periodo"></small></h2>
+      <ol class="rank sube" id="rank-up"></ol>
+    </div>
+    <div class="panel">
+      <h2>Lo que más baja <small id="down-periodo"></small></h2>
+      <ol class="rank baja" id="rank-down"></ol>
+    </div>
+  </section>
+
+  <div id="zonas"></div>
+
+  <section class="zona" id="mapa">
+    <div class="z-head">
+      <div>
+        <h2>Mapa por empresas</h2>
+        <p>Cada bloque es una empresa, agrupada por sector y coloreada según el periodo elegido. Arriba del mapa puedes cambiar de índice.</p>
+      </div>
+    </div>
+    <div class="mapa" id="mapa-cont"></div>
+  </section>
+
+  <footer>
+    <p><b>Cómo se calcula la tendencia.</b> Alcista: el precio está por encima de su media de 50 sesiones y esa media está por encima de la de 200. Bajista: lo contrario. Lateral: cualquier otro caso. Es una regla técnica simple para orientarte, no una recomendación de compra o venta.</p>
+    <p><b>Datos.</b> Cifras de TradingView, actualizadas cada minuto. Muchas bolsas llegan con 10–15 minutos de retraso; los minigráficos se mueven solos. Los sectores se siguen con su fondo cotizado de referencia (en EE. UU., los SPDR; en Europa, los iShares STOXX Europe 600). Toca un gráfico para abrirlo en TradingView.</p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+// ---------- Qué se sigue ----------
+// s: símbolo para los datos · chart: símbolo para el minigráfico si es otro · rank:false lo deja fuera del ranking · unit: unidad del precio
+const ZONAS = [
+  {id:"indices", nav:"Índices", titulo:"Índices principales", desc:"Las grandes bolsas del mundo.", items:[
+    {s:"SP:SPX", n:"S&P 500", t:"EE. UU.", chart:"FOREXCOM:SPXUSD", alt:["CAPITALCOM:US500"]},
+    {s:"NASDAQ:NDX", n:"Nasdaq 100", t:"EE. UU. tecnológicas", chart:"FOREXCOM:NSXUSD", alt:["CAPITALCOM:US100"]},
+    {s:"DJ:DJI", n:"Dow Jones", t:"EE. UU.", chart:"FOREXCOM:DJI", alt:["CAPITALCOM:US30"]},
+    {s:"TVC:RUT", n:"Russell 2000", t:"EE. UU. pequeñas", chart:"AMEX:IWM"},
+    {s:"AMEX:URTH", n:"MSCI World", t:"Mundo desarrollado"},
+    {s:"AMEX:EEM", n:"MSCI Emergentes", t:"Emergentes"},
+    {s:"TVC:SXXP", n:"STOXX Europe 600", t:"Europa", chart:"PEPPERSTONE:EU600", alt:["AMEX:IEUR"]},
+    {s:"TVC:SX5E", n:"Euro Stoxx 50", t:"Eurozona", chart:"PEPPERSTONE:EUSTX50", alt:["CAPITALCOM:EU50"]},
+    {s:"XETR:DAX", n:"DAX 40", t:"Alemania", chart:"PEPPERSTONE:GER40", alt:["CAPITALCOM:DE40","FOREXCOM:GRXEUR"]},
+    {s:"BME:IBC", n:"IBEX 35", t:"España", alt:["PEPPERSTONE:SPA35"]},
+    {s:"EURONEXT:PX1", n:"CAC 40", t:"Francia"},
+    {s:"TVC:UKX", n:"FTSE 100", t:"Reino Unido", chart:"PEPPERSTONE:UK100", alt:["FOREXCOM:UKXGBP","CAPITALCOM:UK100"]},
+    {s:"TVC:NI225", n:"Nikkei 225", t:"Japón", chart:"PEPPERSTONE:JPN225", alt:["FOREXCOM:JP225"]},
+    {s:"NSE:NIFTY", n:"Nifty 50", t:"India", chart:"CBOE:INDA"},
+    {s:"KRX:KOSPI", n:"KOSPI", t:"Corea del Sur", chart:"AMEX:EWY"}
+  ]},
+  {id:"eeuu", nav:"EE. UU.", titulo:"EE. UU. por sectores", desc:"Los 11 sectores del S&P 500.", items:[
+    {s:"AMEX:XLK", n:"Tecnología", t:"XLK"},
+    {s:"AMEX:XLC", n:"Comunicaciones", t:"XLC"},
+    {s:"AMEX:XLY", n:"Consumo discrecional", t:"XLY"},
+    {s:"AMEX:XLP", n:"Consumo básico", t:"XLP"},
+    {s:"AMEX:XLF", n:"Financiero", t:"XLF"},
+    {s:"AMEX:XLV", n:"Salud", t:"XLV"},
+    {s:"AMEX:XLI", n:"Industria", t:"XLI"},
+    {s:"AMEX:XLE", n:"Energía", t:"XLE"},
+    {s:"AMEX:XLB", n:"Materiales", t:"XLB"},
+    {s:"AMEX:XLU", n:"Eléctricas y agua", t:"XLU"},
+    {s:"AMEX:XLRE", n:"Inmobiliario", t:"XLRE"}
+  ]},
+  {id:"europa", nav:"Europa", titulo:"Europa por sectores", desc:"Sectores del STOXX Europe 600.", items:[
+    {s:"XETR:EXV1", n:"Bancos", t:"EXV1", chart:"EURONEXT:BNK"},
+    {s:"XETR:EXH5", n:"Seguros", t:"EXH5", chart:"EURONEXT:INS"},
+    {s:"XETR:EXH2", n:"Servicios financieros", t:"EXH2", nochart:true},
+    {s:"XETR:EXV3", n:"Tecnología", t:"EXV3", nochart:true},
+    {s:"XETR:EXV4", n:"Salud", t:"EXV4", chart:"EURONEXT:HLT"},
+    {s:"XETR:EXH4", n:"Industria", t:"EXH4", chart:"EURONEXT:IND"},
+    {s:"CBOE:EUAD", n:"Aeroespacial y defensa", t:"EUAD"},
+    {s:"XETR:EXV5", n:"Automóvil", t:"EXV5", nochart:true},
+    {s:"XETR:EXH1", n:"Petróleo y gas", t:"EXH1", nochart:true},
+    {s:"XETR:EXH9", n:"Eléctricas", t:"EXH9", chart:"EURONEXT:UTI"},
+    {s:"XETR:EXV6", n:"Materias primas", t:"EXV6", nochart:true},
+    {s:"XETR:EXV7", n:"Química", t:"EXV7", nochart:true},
+    {s:"XETR:EXV8", n:"Construcción", t:"EXV8", nochart:true},
+    {s:"XETR:EXH3", n:"Alimentación y bebidas", t:"EXH3", nochart:true},
+    {s:"XETR:EXH7", n:"Consumo personal y hogar", t:"EXH7", nochart:true},
+    {s:"XETR:EXH8", n:"Comercio minorista", t:"EXH8", nochart:true},
+    {s:"XETR:EXV9", n:"Viajes y ocio", t:"EXV9", nochart:true},
+    {s:"XETR:EXV2", n:"Telecomunicaciones", t:"EXV2", nochart:true},
+    {s:"XETR:EXH6", n:"Medios", t:"EXH6", nochart:true},
+    {s:"XETR:EXI5", n:"Inmobiliario", t:"EXI5", nochart:true}
+  ]},
+  {id:"china", nav:"China", titulo:"China", desc:"Bolsa continental, Hong Kong y fondos de EE. UU. sobre China.", items:[
+    {s:"SSE:000001", n:"Shanghái Composite", t:"China continental", nochart:true},
+    {s:"SSE:000300", n:"CSI 300", t:"300 mayores de China", chart:"AMEX:ASHR"},
+    {s:"SZSE:399006", n:"ChiNext", t:"Crecimiento · Shenzhen"},
+    {s:"HSI:HSI", n:"Hang Seng", t:"Hong Kong", chart:"PEPPERSTONE:HK50", alt:["FOREXCOM:HKXHKD","CAPITALCOM:HK50"]},
+    {s:"HSI:HSTECH", n:"Hang Seng Tech", t:"Tecnológicas en HK", chart:"AMEX:KTEC"},
+    {s:"AMEX:KWEB", n:"Internet chino", t:"KWEB"},
+    {s:"AMEX:FXI", n:"China gran capitalización", t:"FXI"},
+    {s:"NASDAQ:MCHI", n:"MSCI China", t:"MCHI"}
+  ]},
+  {id:"punteras", nav:"Industrias punteras", titulo:"Industrias punteras", desc:"Temáticas que mueven el mercado, con su fondo de referencia.", items:[
+    {s:"NASDAQ:SMH", n:"Semiconductores", t:"SMH"},
+    {s:"NASDAQ:AIQ", n:"Inteligencia artificial", t:"AIQ"},
+    {s:"NASDAQ:BOTZ", n:"Robótica e IA", t:"BOTZ"},
+    {s:"NASDAQ:DTCR", n:"Centros de datos", t:"DTCR"},
+    {s:"NASDAQ:SKYY", n:"Nube", t:"SKYY"},
+    {s:"CBOE:IGV", n:"Software", t:"IGV"},
+    {s:"NASDAQ:CIBR", n:"Ciberseguridad", t:"CIBR"},
+    {s:"NASDAQ:QTUM", n:"Computación cuántica", t:"QTUM"},
+    {s:"CBOE:ITA", n:"Defensa y aeroespacial", t:"ITA · EE. UU."},
+    {s:"CBOE:ARKX", n:"Espacio", t:"ARKX"},
+    {s:"AMEX:URA", n:"Uranio y nuclear", t:"URA"},
+    {s:"NASDAQ:ICLN", n:"Energía limpia", t:"ICLN"},
+    {s:"AMEX:TAN", n:"Solar", t:"TAN"},
+    {s:"AMEX:LIT", n:"Litio y baterías", t:"LIT"},
+    {s:"AMEX:COPX", n:"Mineras de cobre", t:"COPX"},
+    {s:"AMEX:GDX", n:"Mineras de oro", t:"GDX"},
+    {s:"AMEX:XBI", n:"Biotecnología", t:"XBI"},
+    {s:"CBOE:ARKK", n:"Innovación (ARK)", t:"ARKK"},
+    {s:"AMEX:KRE", n:"Bancos regionales EE. UU.", t:"KRE"},
+    {s:"AMEX:XHB", n:"Constructoras de viviendas", t:"XHB"},
+    {s:"CBOE:PAVE", n:"Infraestructuras EE. UU.", t:"PAVE"},
+    {s:"AMEX:XOP", n:"Petroleras de exploración", t:"XOP"},
+    {s:"AMEX:JETS", n:"Aerolíneas", t:"JETS"},
+    {s:"AMEX:XRT", n:"Comercio minorista EE. UU.", t:"XRT"}
+  ]},
+  {id:"materias", nav:"Materias primas", titulo:"Materias primas y cripto", desc:"", items:[
+    {s:"TVC:GOLD", n:"Oro", t:"onza en $"},
+    {s:"TVC:SILVER", n:"Plata", t:"onza en $"},
+    {s:"NYMEX:CL1!", n:"Petróleo WTI", t:"barril en $", chart:"TVC:USOIL", alt:["CAPITALCOM:OIL_CRUDE"]},
+    {s:"ICEEUR:BRN1!", n:"Petróleo Brent", t:"barril en $", chart:"TVC:UKOIL", alt:["CAPITALCOM:OIL_BRENT"]},
+    {s:"COMEX:HG1!", n:"Cobre", t:"libra en $", chart:"CAPITALCOM:COPPER", alt:["TVC:COPPER"]},
+    {s:"BITSTAMP:BTCUSD", n:"Bitcoin", t:"en $"}
+  ]},
+  {id:"referencias", nav:"Referencias", titulo:"Referencias", desc:"Termómetros del mercado. No entran en el ranking: que el VIX o los tipos suban no es una subida de la bolsa.", items:[
+    {s:"CBOE:VIX", n:"VIX (miedo)", t:"volatilidad esperada", rank:false, chart:"CAPITALCOM:VIX"},
+    {s:"TVC:US10Y", n:"Bono EE. UU. 10 años", t:"rentabilidad", unit:"%", rank:false, nochart:true},
+    {s:"TVC:DE10Y", n:"Bund alemán 10 años", t:"rentabilidad", unit:"%", rank:false, nochart:true},
+    {s:"TVC:DXY", n:"Índice dólar", t:"DXY", rank:false, chart:"CAPITALCOM:DXY"},
+    {s:"FX:EURUSD", n:"Euro / dólar", t:"EUR/USD", rank:false}
+  ]}
+];
+
+const PERIODOS = [
+  {k:"d",   b:"Hoy",      txt:"hoy",            col:"change",   rango:"1D",  mapa:"change"},
+  {k:"w",   b:"1 sem.",   txt:"en una semana",  col:"Perf.W",   rango:"1M",  mapa:"Perf.W"},
+  {k:"m",   b:"1 mes",    txt:"en un mes",      col:"Perf.1M",  rango:"1M",  mapa:"Perf.1M"},
+  {k:"q",   b:"3 meses",  txt:"en 3 meses",     col:"Perf.3M",  rango:"3M",  mapa:"Perf.3M"},
+  {k:"s",   b:"6 meses",  txt:"en 6 meses",     col:"Perf.6M",  rango:"12M", mapa:"Perf.6M"},
+  {k:"ytd", b:"Este año", txt:"en lo que va de año", col:"Perf.YTD", rango:"12M", mapa:"Perf.YTD"},
+  {k:"y",   b:"1 año",    txt:"en un año",      col:"Perf.Y",   rango:"12M", mapa:"Perf.Y"}
+];
+const COLS = ["close","change","Perf.W","Perf.1M","Perf.3M","Perf.6M","Perf.YTD","Perf.Y","SMA50","SMA200","update_mode"];
+const REFRESCO_MS = 60000;
+
+// ---------- Estado ----------
+const datos = {};          // símbolo -> {close, change, ...}
+const items = [];          // todos los items con su zona
+let periodo = leerPeriodo();
+let ultimaOk = null;
+
+function leerPeriodo(){
+  try{ const p = localStorage.getItem("panel-periodo"); if(PERIODOS.some(x=>x.k===p)) return p; }catch(e){}
+  return "d";
+}
+function guardarPeriodo(p){ try{ localStorage.setItem("panel-periodo", p); }catch(e){} }
+const P = () => PERIODOS.find(x=>x.k===periodo);
+
+// ---------- Formato ----------
+const nf = (v,dec) => v.toLocaleString("es-ES",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+function pct(v,dec=2){
+  if(v==null || !isFinite(v)) return "—";
+  return (v>0?"+":v<0?"−":"") + nf(Math.abs(v),dec) + " %";
+}
+function precio(v,unit){
+  if(v==null || !isFinite(v)) return "—";
+  const dec = v<2 ? 4 : v<20 ? 3 : 2;
+  return nf(v,dec) + (unit ? " " + unit : "");
+}
+const signo = v => v==null||!isFinite(v) ? "flat" : v>0 ? "up" : v<0 ? "down" : "flat";
+const idDe = s => "c-" + s.replace(/[^A-Za-z0-9]/g,"-");
+
+function tendencia(r){
+  if(!r) return null;
+  const c=r.close, a=r.SMA50, b=r.SMA200;
+  if(c==null || a==null) return null;
+  if(b==null) return c>a ? "up" : c<a ? "down" : "flat";
+  if(c>a && a>b) return "up";
+  if(c<a && a<b) return "down";
+  return "flat";
+}
+const TXT_T = {up:"Alcista", down:"Bajista", flat:"Lateral"};
+const AYUDA_T = {
+  up:"Precio por encima de su media de 50 sesiones, y esa media por encima de la de 200.",
+  down:"Precio por debajo de su media de 50 sesiones, y esa media por debajo de la de 200.",
+  flat:"Las medias de 50 y 200 sesiones no marcan una dirección clara."
+};
+
+// ---------- Tema de los widgets ----------
+const mq = window.matchMedia("(prefers-color-scheme: dark)");
+const tema = () => mq.matches ? "dark" : "light";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- Construcción ----------
+function el(tag, cls, txt){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+
+function construir(){
+  const per = document.getElementById("periodos");
+  PERIODOS.forEach(p=>{
+    const b = el("button", null, p.b);
+    b.type="button"; b.dataset.k=p.k; b.setAttribute("aria-pressed", String(p.k===periodo));
+    b.addEventListener("click", ()=>cambiarPeriodo(p.k));
+    per.appendChild(b);
+  });
+
+  const nav = document.getElementById("nav");
+  const enlaces = [["pulso","Resumen"], ...ZONAS.map(z=>[z.id,z.nav]), ["mapa","Mapa por empresas"]];
+  enlaces.forEach(([id,txt])=>{ const a=el("a",null,txt); a.href="#"+id; nav.appendChild(a); });
+
+  const cont = document.getElementById("zonas");
+  ZONAS.forEach(z=>{
+    const sec = el("section","zona"); sec.id = z.id;
+    const head = el("div","z-head");
+    const izq = el("div");
+    izq.appendChild(el("h2",null,z.titulo));
+    if(z.desc) izq.appendChild(el("p",null,z.desc));
+    head.appendChild(izq);
+    const res = el("span","z-res"); res.id = "res-"+z.id; head.appendChild(res);
+    sec.appendChild(head);
+    const rej = el("div","rejilla"); rej.id = "rej-"+z.id;
+    z.items.forEach(it=>{
+      it.zona = z; items.push(it);
+      const c = el("article","card"); c.id = idDe(it.s);
+      const top = el("div","c-top");
+      const nm = el("div","c-name");
+      nm.appendChild(el("h3",null,it.n));
+      nm.appendChild(el("div","c-tk",it.t || it.s.split(":")[1]));
+      nm.title = it.n + " · " + it.s;
+      top.appendChild(nm);
+      const chip = el("span","chip nd","…"); top.appendChild(chip);
+      const nums = el("div","c-nums");
+      const pc = el("span","c-pct","—"); const pr = el("span","c-price","");
+      nums.appendChild(pc); nums.appendChild(pr);
+      const ch = el("div","c-chart");
+      const foot = el("div","c-foot");
+      c.append(top, nums, ch, foot);
+      it.dom = {card:c, chip, pc, pr, ch, foot};
+      rej.appendChild(c);
+    });
+    sec.appendChild(rej);
+    cont.appendChild(sec);
+  });
+}
+
+// ---------- Minigráficos (TradingView), cargados al acercarse a la pantalla ----------
+const obs = new IntersectionObserver(entradas=>{
+  entradas.forEach(en=>{
+    if(!en.isIntersecting) return;
+    const it = en.target._item;
+    if(it && !it.cargado){ crearGrafico(it); }
+    obs.unobserve(en.target);
+  });
+},{rootMargin:"500px 0px"});
+
+function colorLinea(it){
+  const r = datos[it.s]; const v = r ? r[P().col] : null;
+  const s = signo(v);
+  return s==="up" ? css("--up") : s==="down" ? css("--down") : css("--accent");
+}
+function rgba(hex, a){
+  const h = hex.replace("#",""); if(h.length!==6) return hex;
+  const n = parseInt(h,16); return `rgba(${n>>16&255}, ${n>>8&255}, ${n&255}, ${a})`;
+}
+// Candidatos de gráfico: el símbolo (o su réplica incrustable) y alternativas. Si TradingView
+// no deja mostrar ninguno fuera de su web, se dibuja el perfil de rendimiento propio.
+const candidatos = it => it.nochart ? [] : [it.chart || it.s, ...(it.alt || [])];
+
+function crearGrafico(it){
+  it.cargado = true;
+  const lista = candidatos(it);
+  if(it.idx == null) it.idx = 0;
+  if(it.idx >= lista.length){ it.perfil = true; dibujarPerfil(it); return; }
+  it.perfil = false;
+  const sym = lista[it.idx];
+  const ch = it.dom.ch; ch.replaceChildren();
+  ch.title = sym !== it.s ? "Gráfico: " + sym + " (réplica del mismo índice; las cifras son de " + it.s + ")" : "";
+  const col = colorLinea(it);
+  const w = el("div","tradingview-widget-container"); w.style.cssText="width:100%;height:100%";
+  const inner = el("div","tradingview-widget-container__widget"); inner.style.cssText="width:100%;height:100%";
+  w.appendChild(inner);
+  const sc = document.createElement("script");
+  sc.type="text/javascript"; sc.async=true;
+  sc.src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js";
+  sc.textContent = JSON.stringify({
+    symbol: sym, width:"100%", height:"100%", locale:"es",
+    dateRange: P().rango, colorTheme: tema(), isTransparent:true, autosize:true,
+    largeChartUrl:"", chartOnly:true, noTimeScale:true,
+    trendLineColor: col, underLineColor: rgba(col,.22), underLineBottomColor: rgba(col,0)
+  });
+  w.appendChild(sc);
+  ch.appendChild(w);
+}
+
+// El widget avisa con «tv-widget-no-data» cuando no puede mostrar el símbolo: pasar al siguiente
+window.addEventListener("message", e=>{
+  if(!/tradingview/.test(e.origin)) return;
+  let d = e.data;
+  if(typeof d === "string"){ try{ d = JSON.parse(d); }catch(x){ return; } }
+  if(!d || d.name !== "tv-widget-no-data") return;
+  const it = items.find(i=>!i.perfil && [...i.dom.ch.querySelectorAll("iframe")].some(f=>f.contentWindow===e.source));
+  if(!it) return;
+  it.idx = (it.idx || 0) + 1;
+  crearGrafico(it);
+});
+
+// Perfil propio: rentabilidad en cada horizonte, con el periodo elegido resaltado
+const HORIZ = [["1S","Perf.W"],["1M","Perf.1M"],["3M","Perf.3M"],["6M","Perf.6M"],["Año","Perf.YTD"],["1A","Perf.Y"]];
+function dibujarPerfil(it){
+  const ch = it.dom.ch; const r = datos[it.s];
+  ch.title = "Rentabilidad en cada plazo (TradingView no deja incrustar el gráfico de este símbolo)";
+  const box = el("div","perfil");
+  const vals = HORIZ.map(([,c])=> r ? r[c] : null);
+  const max = Math.max(...vals.filter(v=>v!=null && isFinite(v)).map(Math.abs), 0.0001);
+  const sel = P().col;
+  HORIZ.forEach(([lab,c],i)=>{
+    const v = vals[i];
+    const col = el("div","pf-col" + (c===sel ? " sel" : ""));
+    col.title = lab + ": " + pct(v,1);
+    const area = el("div","pf-area");
+    const bar = el("span","pf-bar " + signo(v));
+    const h = v==null||!isFinite(v) ? 0 : Math.max(2, Math.abs(v)/max*50);
+    bar.style.height = h + "%";
+    if(v>=0) bar.style.bottom = "50%"; else bar.style.top = "50%";
+    area.appendChild(bar);
+    col.append(area, el("span","pf-lab",lab));
+    box.appendChild(col);
+  });
+  ch.replaceChildren(box);
+}
+
+function reiniciarGraficos(){
+  items.forEach(it=>{
+    it.cargado = false; it.idx = 0; it.perfil = false; it.dom.ch.replaceChildren();
+    it.dom.card._item = it; obs.observe(it.dom.card);
+  });
+}
+
+// ---------- Mapa por empresas ----------
+let mapaCargado = false;
+function crearMapa(){
+  mapaCargado = true;
+  const cont = document.getElementById("mapa-cont"); cont.replaceChildren();
+  const w = el("div","tradingview-widget-container"); w.style.cssText="width:100%;height:100%";
+  const inner = el("div","tradingview-widget-container__widget"); inner.style.cssText="width:100%;height:100%";
+  w.appendChild(inner);
+  const sc = document.createElement("script");
+  sc.type="text/javascript"; sc.async=true;
+  sc.src="https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js";
+  sc.textContent = JSON.stringify({
+    exchanges:[], dataSource:"SPX500", grouping:"sector", blockSize:"market_cap_basic",
+    blockColor: P().mapa, locale:"es", symbolUrl:"", colorTheme: tema(),
+    hasTopBar:true, isDataSetEnabled:true, isZoomEnabled:true, hasSymbolTooltip:true,
+    isMonoSize:false, width:"100%", height:"100%"
+  });
+  w.appendChild(sc); cont.appendChild(w);
+}
+const obsMapa = new IntersectionObserver(en=>{
+  if(en.some(e=>e.isIntersecting)){ if(!mapaCargado) crearMapa(); obsMapa.disconnect(); }
+},{rootMargin:"400px 0px"});
+
+// ---------- Datos ----------
+async function cargarDatos(){
+  const tickers = items.map(i=>i.s);
+  try{
+    const res = await fetch("https://scanner.tradingview.com/global/scan",{
+      method:"POST",
+      body: JSON.stringify({symbols:{tickers}, columns:COLS})
+    });
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const j = await res.json();
+    (j.data||[]).forEach(row=>{
+      const o = {}; COLS.forEach((c,i)=>o[c]=row.d[i]);
+      datos[row.s] = o;
+    });
+    ultimaOk = new Date();
+    estado("vivo", "Actualizado " + ultimaOk.toLocaleTimeString("es-ES"));
+    pintar();
+  }catch(e){
+    estado("error", ultimaOk ? "Sin conexión · datos de las " + ultimaOk.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}) : "No llegan los datos · reintento en 1 min");
+  }
+}
+function estado(cls, txt){
+  const e = document.getElementById("estado");
+  e.className = "estado " + cls; e.textContent = txt;
+}
+
+// ---------- Pintar ----------
+function pintar(){
+  const col = P().col;
+  items.forEach(it=>{
+    const r = datos[it.s]; const d = it.dom;
+    if(!r){ d.pc.textContent="—"; d.chip.className="chip nd"; d.chip.textContent="sin datos"; d.chip.title=""; return; }
+    const v = r[col];
+    d.pc.textContent = pct(v);
+    d.pc.className = "c-pct " + signo(v) + "-t";
+    d.pr.textContent = precio(r.close, it.unit);
+    const t = tendencia(r);
+    d.chip.className = "chip " + (t||"nd");
+    d.chip.textContent = t ? TXT_T[t] : "—";
+    d.chip.title = t ? AYUDA_T[t] : "";
+    // pie: hoy, 1 mes y año, menos el que ya está arriba
+    const pie = [["Hoy","change"],["1M","Perf.1M"],["Año","Perf.YTD"],["3M","Perf.3M"]].filter(([,c])=>c!==col).slice(0,3);
+    d.foot.replaceChildren(...pie.map(([lab,c])=>{
+      const s = el("span"); s.append(lab);
+      const b = el("b", signo(r[c])+"-t", pct(r[c],1).replace(" %","%")); s.appendChild(b); return s;
+    }));
+    const delay = r.update_mode && /delayed/.test(r.update_mode);
+    d.card.title = delay ? "Datos con unos 15 minutos de retraso" : "Datos en tiempo real";
+    if(it.perfil) dibujarPerfil(it);
+  });
+  pintarAmplitud();
+  pintarRanking();
+  document.getElementById("amp-periodo").textContent = P().txt;
+  document.getElementById("up-periodo").textContent = P().txt;
+  document.getElementById("down-periodo").textContent = P().txt;
+}
+
+function mediana(arr){
+  const a = arr.filter(v=>v!=null && isFinite(v)).sort((x,y)=>x-y);
+  if(!a.length) return null;
+  const m = Math.floor(a.length/2);
+  return a.length%2 ? a[m] : (a[m-1]+a[m])/2;
+}
+function pintarAmplitud(){
+  const cont = document.getElementById("amplitud");
+  const col = P().col;
+  const filas = [];
+  const total = {up:0,flat:0,down:0,vals:[]};
+  ZONAS.filter(z=>z.id!=="referencias").forEach(z=>{
+    const c = {up:0,flat:0,down:0,vals:[]};
+    z.items.forEach(it=>{
+      const r = datos[it.s]; const t = tendencia(r);
+      if(t){ c[t]++; total[t]++; }
+      if(r){ c.vals.push(r[col]); total.vals.push(r[col]); }
+    });
+    filas.push([z.titulo.replace(" por sectores",""), c, false]);
+    const res = document.getElementById("res-"+z.id);
+    const n = c.up+c.flat+c.down;
+    res.textContent = n ? `${c.up} alcistas · ${c.flat} laterales · ${c.down} bajistas` : "";
+  });
+  const frag = document.createDocumentFragment();
+  const fila = (nombre,c,esTotal)=>{
+    const n = c.up+c.flat+c.down || 1;
+    const nm = el("span","amp-n"+(esTotal?" total":""),nombre);
+    const bar = el("div","amp-bar");
+    [["up","--up"],["flat","--flat"],["down","--down"]].forEach(([k,v])=>{
+      const s = el("span"); s.style.width = (c[k]/n*100)+"%"; s.style.background = `var(${v})`; bar.appendChild(s);
+    });
+    bar.title = `${c.up} alcistas, ${c.flat} laterales, ${c.down} bajistas`;
+    const cnt = el("span","amp-c",`${c.up} · ${c.flat} · ${c.down}`);
+    const m = mediana(c.vals);
+    const med = el("span","amp-m "+signo(m)+"-t",pct(m,1));
+    frag.append(nm,bar,cnt,med);
+  };
+  filas.forEach(f=>fila(...f));
+  frag.appendChild(el("div","amp-sep"));
+  fila("Todo el panel", total, true);
+  cont.replaceChildren(frag);
+}
+
+function pintarRanking(){
+  const col = P().col;
+  const lista = items.filter(it=>it.rank!==false && datos[it.s] && isFinite(datos[it.s][col]))
+    .map(it=>({it, v:datos[it.s][col]}))
+    .sort((a,b)=>b.v-a.v);
+  const max = Math.max(...lista.map(x=>Math.abs(x.v)), 0.0001);
+  const N = 10;
+  const arriba = lista.slice(0,N);
+  const abajo = lista.slice(-N).reverse();
+  const pintaLista = (ol, arr)=>{
+    ol.replaceChildren(...arr.map(({it,v})=>{
+      const li = el("li"); li.tabIndex = 0;
+      const n = el("span","r-n",it.n); n.appendChild(el("small",null,it.zona.nav)); n.title = it.n + " · " + it.zona.titulo;
+      const b = el("span","r-b"); const s = el("span"); s.style.width = (Math.abs(v)/max*100)+"%";
+      s.style.background = v>=0 ? "var(--up)" : "var(--down)"; b.appendChild(s);
+      const val = el("span","r-v "+signo(v)+"-t",pct(v,1));
+      li.append(n,b,val);
+      const ir = ()=>irA(it);
+      li.addEventListener("click", ir);
+      li.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); ir(); }});
+      return li;
+    }));
+  };
+  pintaLista(document.getElementById("rank-up"), arriba);
+  pintaLista(document.getElementById("rank-down"), abajo);
+}
+function irA(it){
+  const c = it.dom.card;
+  c.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"center"});
+  c.classList.add("destello"); setTimeout(()=>c.classList.remove("destello"),1600);
+}
+
+// Ordena cada zona de mayor a menor en el periodo (solo al cambiar de periodo, para no recargar gráficos cada minuto)
+function ordenarZonas(){
+  const col = P().col;
+  ZONAS.forEach(z=>{
+    if(z.id==="referencias") return;
+    const rej = document.getElementById("rej-"+z.id);
+    const orden = [...z.items].sort((a,b)=>{
+      const va = datos[a.s]?.[col], vb = datos[b.s]?.[col];
+      return (isFinite(vb)?vb:-1e9) - (isFinite(va)?va:-1e9);
+    });
+    orden.forEach(it=>rej.appendChild(it.dom.card));
+  });
+}
+
+function cambiarPeriodo(k){
+  if(k===periodo) return;
+  periodo = k; guardarPeriodo(k);
+  document.querySelectorAll("#periodos button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.k===k)));
+  pintar(); ordenarZonas(); reiniciarGraficos();
+  if(mapaCargado) crearMapa();
+}
+
+// ---------- Arranque ----------
+construir();
+(async ()=>{
+  await cargarDatos();
+  ordenarZonas();
+  reiniciarGraficos();
+  obsMapa.observe(document.getElementById("mapa-cont"));
+  setInterval(cargarDatos, REFRESCO_MS);
+})();
+mq.addEventListener("change", ()=>{ reiniciarGraficos(); if(mapaCargado) crearMapa(); });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && ultimaOk && Date.now()-ultimaOk > REFRESCO_MS) cargarDatos(); });
+</script>
+</body>
+</html>
