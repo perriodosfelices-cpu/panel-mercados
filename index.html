@@ -129,10 +129,10 @@ button{font:inherit;color:inherit}
 .cv-cols h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
 .cv-cols ul{margin:0 0 12px;padding-left:18px;display:grid;gap:5px;line-height:1.45}
 .cv-cols li::marker{color:var(--muted)}
-.cv-niv{display:grid;grid-template-columns:auto auto 1fr;gap:4px 12px;font-size:13px;margin-bottom:8px}
+.cv-niv{display:grid;grid-template-columns:fit-content(38%) auto minmax(0,1fr);gap:4px 12px;font-size:13px;margin-bottom:8px}
 .cv-niv b{font:500 13px var(--font-num);white-space:nowrap}
 .cv-niv span{color:var(--muted);min-width:0}
-.cv-niv .tp{color:var(--ink)}
+.cv-niv .tp{color:var(--ink);overflow-wrap:anywhere}
 .cv-activos{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .cv-activos button{border:1px solid var(--line);background:var(--surface-2);border-radius:20px;padding:4px 10px;font-size:12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .cv-activos button:hover{border-color:var(--accent)}
